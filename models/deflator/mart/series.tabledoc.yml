@@ -1,0 +1,33 @@
+$schema: https://tabledoc.queria.io/schemas/table/v1.json
+title: 系列と地域の一覧
+description: |-
+  price_index テーブルの系列と地域の一覧です。1 行が 1 系列・1 地域・1 種類の期で、最初と最後の期を持ちます。
+topics:
+  - 物価
+sources: [cpi, sna]
+columns:
+  - name: series
+    title: 系列
+  - name: series_name
+    title: 系列の名前
+  - name: area
+    title: 地域コード
+    description: "00000 は全国。ほかは市の 5 桁の標準地域コード"
+  - name: area_name
+    title: 地域名
+  - name: frequency
+    title: 期の種類
+    description: "year（暦年）、fiscal_year（年度）、quarter（四半期）、month（月）"
+  - name: first_period
+    title: 最初の期
+  - name: last_period
+    title: 最後の期
+  - name: periods
+    title: 期の数
+  - name: base
+    title: 指数の基準
+    description: "2020年=100 など"
+  - name: source
+    title: 統計
+  - name: source_url
+    title: 出典 URL

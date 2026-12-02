@@ -1,0 +1,30 @@
+$schema: https://tabledoc.queria.io/schemas/table/v1.json
+title: 物価指数
+description: |-
+  金額の換算に使う物価指数です。1 行が 1 系列・1 地域・1 期です。
+
+  - 換算後の金額は、金額 × 換算先の期の指数 ÷ 換算元の期の指数 で求めます。暦年と月のように種類の違う期どうしでも、同じ系列・同じ地域なら比を取れます
+  - 消費者物価指数は 2020年=100、GDP デフレーターは 2020暦年=100 です
+  - 消費者物価指数の市の指数は、市ごとに 2020年=100 です。市どうしで物価の水準は比べられません
+  - 系列の名前と期の範囲は series テーブルにあります
+topics:
+  - 物価
+sources: [cpi, sna]
+columns:
+  - name: series
+    title: 系列
+    description: "cpi（消費者物価指数 総合）、cpi_core（生鮮食品を除く総合）、cpi_core_core（生鮮食品及びエネルギーを除く総合）、cpi_ex_rent（持家の帰属家賃を除く総合）、gdp_deflator（GDP デフレーター）、consumption_deflator（民間最終消費支出デフレーター）"
+  - name: area
+    title: 地域コード
+    description: "00000 は全国。ほかは市の 5 桁の標準地域コード（13100 は東京都区部）"
+  - name: frequency
+    title: 期の種類
+    description: "year（暦年）、fiscal_year（年度、4 月から翌年 3 月）、quarter（四半期）、month（月）"
+  - name: period
+    title: 期
+    description: "暦年は 2020、年度は FY2020、四半期は 2020Q1、月は 2020-01"
+  - name: value
+    title: 指数
+  - name: source_url
+    title: 出典 URL
+    description: "統計の公表ページ"

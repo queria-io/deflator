@@ -1,0 +1,12 @@
+// 手元の開発用の設定 (pnpm dev)。本番は wrangler.jsonc
+// 物価指数の表は data.queria.io を公開の URL から HTTP の Range で読む。API キーは照合しない
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "queria-deflator-dev",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-12-01",
+  "vars": {
+    "DATA_URL": "https://data.queria.io/",
+    "DATA_SOURCE": "datasets/queria/deflator/",
+  },
+}

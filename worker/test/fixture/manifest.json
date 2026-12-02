@@ -1,0 +1,7 @@
+{
+  "version": "local",
+  "tables": {
+    "deflator.price_index": ["price_index-0.parquet"],
+    "deflator.series": ["series-0.parquet"]
+  }
+}
