@@ -1,0 +1,45 @@
+$schema: https://tabledoc.queria.io/schemas/dataset/v1.json
+name: deflator
+title: 物価指数（金額の換算用）
+description: |-
+  年や月をまたいだ金額を同じ価格に換算するための物価指数です。消費者物価指数（総務省）の総合と、生鮮食品・エネルギー・持家の帰属家賃を除く総合を全国と 52 の市で、GDP デフレーターと民間最終消費支出デフレーター（内閣府）を全国で持ちます。Queria Deflator（deflator.queria.io）がこのテーブルを読みます。
+
+  換算後の金額は、金額 × 換算先の期の指数 ÷ 換算元の期の指数 で求めます。
+
+  出典：総務省「消費者物価指数」、内閣府「国民経済計算」。Queria の e_stat・cao のデータセットから作成し、値は変えていません。このサービスは、政府統計総合窓口(e-Stat)のAPI機能を使用していますが、サービスの内容は国によって保証されたものではありません。
+topics:
+  - 物価
+  - 消費者物価指数
+  - CPI
+  - GDP デフレーター
+  - 実質化
+language: ja
+licenses:
+  - JP-GOV-STD-2.0
+  - JP-PDL-1.0
+
+sources:
+  - id: cpi
+    title: 総務省 消費者物価指数
+    url: https://www.stat.go.jp/data/cpi/
+  - id: sna
+    title: 内閣府 国民経済計算
+    url: https://www.esri.cao.go.jp/jp/sna/menu.html
+
+contributors:
+  - id: soumu
+    title: 総務省統計局
+    url: https://www.stat.go.jp/
+    roles: [rightsHolder]
+  - id: cao
+    title: 内閣府
+    url: https://www.cao.go.jp/
+    roles: [rightsHolder]
+
+spatial_coverage: [JP]
+update_frequency: monthly
+schemas:
+  - name: deflator
+    title: 物価指数
+
+synonyms: [デフレーター, 実質化, 物価換算, Deflator]

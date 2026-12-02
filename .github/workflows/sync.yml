@@ -1,0 +1,27 @@
+name: Apply
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "worker/**" # Worker の変更ではデータを作り直さない
+  schedule:
+    # 消費者物価指数 (毎月 20 日前後に公表) と GDP の速報を e_stat・cao のデータセットが取り込んだあとに作り直す。毎日 13:00 JST
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    # Queria への書き込みは GitHub Actions の OIDC で 1 時間のトークンを取って行う
+    permissions:
+      contents: read
+      id-token: write
+    uses: queria-io/dataset-shared/.github/workflows/sync.yml@main
+    with:
+      dataset_name: deflator
+    secrets:
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}

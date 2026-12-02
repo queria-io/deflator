@@ -1,0 +1,29 @@
+name: "deflator"
+version: "1.0.0"
+
+profile: "deflator"
+
+model-paths: ["models"]
+macro-paths: ["shared/macros"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+# Worker (worker/src/source.ts) は DuckLake のカタログを読まず、ここで書いた Parquet を直接読む。
+# 表はまるごと作り直す (incremental にすると削除ファイルができ、Worker が問い合わせのたびに削除ファイルも読む)。
+# 行グループの大きさはスキーマに付ける (dbt は __dbt_tmp に書いてから改名するので、テーブルに付けても効かない)
+models:
+  deflator:
+    +database: deflator
+    +materialized: table
+    deflator:
+      +schema: deflator
+      # 他のデータセットの表を読む stg。ビューにすると利用者の手元に無いカタログを指し、
+      # テーブルにすると同じ行を 2 重に持つので、ephemeral にする
+      stg:
+        +materialized: ephemeral
+      +pre-hook:
+        - "CREATE SCHEMA IF NOT EXISTS deflator.deflator"
+        - "CALL deflator.set_option('parquet_row_group_size', 2048, schema => 'deflator')"
+        - "CALL deflator.set_option('parquet_compression', 'zstd', schema => 'deflator')"

@@ -1,0 +1,93 @@
+# Queria Deflator
+
+年や月をまたいだ金額を、物価指数で同じ時点の価格に換算する API です。「1990 年の 1 万円は 2025 年の価格でいくらか」「2000 年度の事業費を今の価格に直すといくらか」を返します。
+
+このリポジトリは、Queria が運用する API（deflator.queria.io）と、API が読む物価指数の表を作る dbt のデータセット（Queria の `deflator`）のソースです。
+
+## 使い方
+
+```bash
+curl "https://deflator.queria.io/v1/convert?amount=10000&from=1990&to=2025&key=YOUR_KEY"
+```
+
+```json
+{
+  "amount": 10000,
+  "result": 12488.839285714286,
+  "ratio": 1.2488839285714286,
+  "from": { "period": "1990", "value": 89.6 },
+  "to": { "period": "2025", "value": 111.9 },
+  "series": { "id": "cpi", "name": "消費者物価指数 総合", "base": "2020年=100", "source_url": "https://www.stat.go.jp/data/cpi/" },
+  "area": { "code": "00000", "name": "全国" },
+  "source": { "dataset": "queria/deflator", "version": "…", "attribution": ["出典：総務省「消費者物価指数」…"] }
+}
+```
+
+（2026 年 12 月時点の値）
+
+| パス | 内容 |
+| --- | --- |
+| `/v1/convert` | `amount` を `from` の期の価格から `to` の期の価格に換算する。`to` を省くと `from` と同じ種類の最新の期 |
+| `/v1/series` | 系列と地域の一覧と、期の種類ごとの最初と最後の期 |
+| `/v1/index` | 1 系列・1 地域の指数を期の順に返す。手元で何件も換算するときに使う |
+
+仕様書は https://deflator.queria.io/docs にあります。API キーは [queria.io](https://queria.io/settings/developer-keys) で発行します。
+
+### 期の書き方
+
+| 種類 | 書き方 | ほかに受ける書き方 |
+| --- | --- | --- |
+| 暦年 | `2020` | `2020年` |
+| 年度（4 月から翌年 3 月） | `FY2020` | `2020年度` |
+| 四半期 | `2020Q1` | `2020-Q1`、`2020年第1四半期` |
+| 月 | `2020-01` | `2020/1`、`202001`、`2020年1月` |
+
+暦年と月のように種類の違う期どうしも換算します。
+
+### 系列
+
+| `series` | 内容 | 地域 | 期間 |
+| --- | --- | --- | --- |
+| `cpi`（既定） | 消費者物価指数 総合 | 全国・52 の市 | 1970 年から（月・暦年・年度） |
+| `cpi_core` | 消費者物価指数 生鮮食品を除く総合 | 全国・52 の市 | 1970 年から |
+| `cpi_core_core` | 消費者物価指数 生鮮食品及びエネルギーを除く総合 | 全国・52 の市 | 1970 年から |
+| `cpi_ex_rent` | 消費者物価指数 持家の帰属家賃を除く総合（実質賃金の計算に使う） | 全国・52 の市 | 1970 年から |
+| `gdp_deflator` | GDP デフレーター（国内総生産（支出側）、原系列） | 全国 | 1994 年から（四半期・暦年・年度） |
+| `consumption_deflator` | 民間最終消費支出デフレーター（原系列） | 全国 | 1994 年から |
+
+`area` は `00000`（全国、既定）か、市の 5 桁の標準地域コード（`13100` は東京都区部）です。市の消費者物価指数は市ごとに 2020年=100 なので、市どうしで物価の水準は比較できません。
+
+## 計算方法
+
+換算後の金額 = 金額 × 換算先の期の指数 ÷ 換算元の期の指数
+
+指数は公表された値をそのまま使います。2020 年基準の消費者物価指数は、総務省が 1970 年まで遡って接続した指数です。結果は丸めずに返します。
+
+## 使うデータ
+
+- 総務省 消費者物価指数（2020 年基準）。Queria の `e_stat` データセットの `cpi.price_index`
+- 内閣府 国民経済計算（四半期別 GDP 速報）。Queria の `cao` データセットの `sna.gdp_expenditure`
+
+`models/` の dbt が、この 2 つから換算に使う系列だけを 1 つの表（`deflator.price_index`、約 13 万行）にまとめます。毎日 `.github/workflows/sync.yml` が作り直します。API（`worker/`）は data.queria.io から、表のバージョンの Parquet を直接読みます。
+
+## 開発
+
+```bash
+# API (worker/)
+cd worker
+pnpm install
+pnpm test        # 手元の小さな表 (test/fixture/) を読み、外部のサービスに接続しない
+pnpm typecheck
+pnpm check       # oxlint と oxfmt
+pnpm dev         # data.queria.io の表を読んで http://localhost:8787 で動かす
+
+# データセット (直下)。dataset-shared を shared/ に置く
+git clone https://github.com/queria-io/dataset-shared.git shared
+uv sync
+scripts/build.sh                            # dbt で作って fdl commit
+uv run python worker/test/make-fixture.py   # テストの表を作り直す
+```
+
+## ライセンス
+
+[MIT](LICENSE)
