@@ -42,6 +42,8 @@ const fail = (c: Context, code: ErrorCode, message: string) =>
 
 /** 金額の絶対値の上限。倍精度で 1 円の桁まで表せる範囲 */
 const MAX_AMOUNT = 1e15;
+/** 金額の書き方。符号・小数・指数表記の 10 進数 */
+const DECIMAL = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i;
 const DEFAULT_SERIES = "cpi";
 /** 全国 */
 const DEFAULT_AREA = "00000";
@@ -101,7 +103,8 @@ const periodOf = (name: string, value: string | undefined): Period | undefined |
 // amount を from の期の価格から to の期の価格に換算する。to を省くと from と同じ種類の最新の期
 app.get("/v1/convert", async (c) => {
   const text = c.req.query("amount")?.normalize("NFKC").replaceAll(",", "").trim() ?? "";
-  const amount = text === "" ? NaN : Number(text);
+  // 10 進の数だけを受ける (Number は 0x10・0b11 などの 16 進・2 進も読む)
+  const amount = DECIMAL.test(text) ? Number(text) : NaN;
   if (!Number.isFinite(amount) || Math.abs(amount) > MAX_AMOUNT) {
     return fail(c, "invalid_request", "amount に金額 (数値) を渡してください");
   }

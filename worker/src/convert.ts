@@ -29,15 +29,24 @@ export const kindOf = (period: string): Period["frequency"] =>
         ? "month"
         : "year";
 
+/** 同じ期の種類で最も古い期 */
+const firstOf = (values: Values, like: Period): string | null =>
+  [...values.keys()]
+    .filter((period) => kindOf(period) === like.frequency)
+    .reduce<string | null>((first, period) => (first && first < period ? first : period), null);
+
 const pointOf = (values: Values, p: Period): Point | ConvertError => {
   const value = values.get(p.period);
   if (value !== undefined) return { period: p.period, value };
   const last = latestOf(values, p);
+  const first = firstOf(values, p);
   return {
     code: "not_found",
-    message: last
-      ? `${p.period} の指数がありません (この系列の最新は ${last.period})`
-      : `この系列には ${p.period} と同じ種類の期がありません`,
+    message: !last
+      ? `この系列には ${p.period} と同じ種類の期がありません`
+      : first && p.period < first
+        ? `${p.period} の指数がありません (この系列の最初は ${first})`
+        : `${p.period} の指数がありません (この系列の最新は ${last.period})`,
   };
 };
 

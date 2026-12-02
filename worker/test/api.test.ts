@@ -42,6 +42,7 @@ describe("/v1/convert", () => {
   it("入力の誤りは invalid_request、無い系列・地域・期は not_found", async () => {
     expect((await get("/v1/convert?from=2020")).status).toBe(400);
     expect((await get("/v1/convert?amount=abc&from=2020")).status).toBe(400);
+    expect((await get("/v1/convert?amount=0x10&from=2020")).status).toBe(400);
     expect((await get("/v1/convert?amount=1")).status).toBe(400);
     expect((await get("/v1/convert?amount=1&from=令和2年")).status).toBe(400);
     expect((await get("/v1/convert?amount=1&from=2020&series=wage")).status).toBe(404);

@@ -56,6 +56,10 @@ describe("convert", () => {
       code: "not_found",
       message: "2026-10 の指数がありません (この系列の最新は 2026-09)",
     });
+    expect(convert(values, 100, { frequency: "year", period: "1960" })).toEqual({
+      code: "not_found",
+      message: "1960 の指数がありません (この系列の最初は 1970)",
+    });
     expect(convert(values, 100, { frequency: "quarter", period: "2025Q1" })).toMatchObject({
       code: "not_found",
     });
