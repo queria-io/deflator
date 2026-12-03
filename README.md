@@ -2,7 +2,7 @@
 
 年や月をまたいだ金額を、物価指数で同じ時点の価格に換算する API です。「1990 年の 1 万円は 2025 年の価格でいくらか」「2000 年度の事業費を今の価格に直すといくらか」を返します。
 
-このリポジトリは、Queria が運用する API（deflator.queria.io）と、API が読む物価指数の表を作る dbt のデータセット（Queria の `deflator`）のソースです。
+このリポジトリは、Queria が運用する API（deflator.queria.io）と、API が読む物価指数の表を作る dbt のデータセット（Queria の `deflator`）のソースです。自分の Cloudflare アカウントで同じ API を動かすこともできます（[セルフホスト](#セルフホスト)）。
 
 ## 使い方
 
@@ -69,6 +69,23 @@ curl "https://deflator.queria.io/v1/convert?amount=10000&from=1990&to=2025&key=Y
 - 内閣府 国民経済計算（四半期別 GDP 速報）。Queria の `cao` データセットの `sna.gdp_expenditure`
 
 `models/` の dbt が、この 2 つから換算に使う系列だけを 1 つの表（`deflator.price_index`、約 13 万行）にまとめます。毎日 `.github/workflows/sync.yml` が作り直します。API（`worker/`）は data.queria.io から、表のバージョンの Parquet を直接読みます。
+
+## セルフホスト
+
+自分の Cloudflare アカウントの Worker として、同じ API を動かせます。Node.js と pnpm を使います。
+
+```bash
+cd worker
+pnpm install
+npx wrangler login
+pnpm self-host
+```
+
+`https://deflator.<アカウントのサブドメイン>.workers.dev` で API が動きます。設定は [`worker/wrangler.self-host.jsonc`](worker/wrangler.self-host.jsonc) にあります。
+
+- 物価指数の表は Queria が公開しているデータセット（`https://data.queria.io/datasets/queria/deflator/`）から HTTP の Range で読みます。データのコピーもバケットも要りません。Queria の毎日の更新にそのまま追従します
+- data.queria.io の上限は IP アドレスごとに 1 分 300 回のデータファイルの読みです。足りないときは、Queria の API トークン（`qk_`）を secret の `QUERIA_TOKEN` に入れます（`npx wrangler secret put QUERIA_TOKEN -c wrangler.self-host.jsonc`）。上限がトークンごとに 1 分 3,000 回になります
+- API キーの照合と回数の上限は付けていません。外に公開するときは、Cloudflare の WAF のレート制限などで上限をかけます
 
 ## 開発
 
