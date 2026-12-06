@@ -1,5 +1,5 @@
 -- 金額の換算に使う物価指数。1 行が 1 系列・1 地域・1 期。
--- Worker (worker/src/source.ts) は series の行グループの最小・最大で、1 系列の行だけを読む
+-- Worker (worker/src/data.ts) は series の行グループの最小・最大で、1 系列の行だけを読む
 WITH rows AS (
     SELECT * FROM {{ ref('stg_cpi') }}
     UNION ALL BY NAME

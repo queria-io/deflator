@@ -46,7 +46,9 @@ const pointOf = (values: Values, p: Period): Point | ConvertError => {
       ? `この系列には ${p.period} と同じ種類の期がありません`
       : first && p.period < first
         ? `${p.period} の指数がありません (この系列の最初は ${first})`
-        : `${p.period} の指数がありません (この系列の最新は ${last.period})`,
+        : p.period > last.period
+          ? `${p.period} の指数がありません (この系列の最新は ${last.period})`
+          : `${p.period} の指数がありません (この系列は ${first} から ${last.period} までで、${p.period} は欠けています)`,
   };
 };
 
