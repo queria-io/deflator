@@ -1,6 +1,7 @@
 // 物価指数の表を読む。表は小さい (約 13 万行で 1 MB 未満) ので、系列ごとに 1 回読んで isolate の中で覚える。
 // 表のバージョンが変われば読み直す
 import {
+  type HttpOptions,
   httpStore,
   openParquet,
   r2Store,
@@ -16,10 +17,12 @@ import { type FileRef, type Index, loadIndex, type StoreAt, type Table } from ".
 export type DataEnv = {
   /**
    * 表の置き場の URL。本番は data.queria.io をサービスバインディング (GATEWAY、entrypoint は Internal) で読む。
-   * 同じゾーンの Worker からは data.queria.io を fetch で読めない
+   * 同じゾーンの Worker からは data.queria.io を fetch で読めない。セルフホストと手元は GATEWAY を置かず、公開の URL として読む
    */
   DATA_URL?: string;
   GATEWAY?: Fetcher;
+  /** Queria の API トークン (任意、secret)。公開の URL から読むとき (セルフホスト) に名乗り、data.queria.io の上限をトークンごとにする */
+  QUERIA_TOKEN?: string;
   /** テストの表の置き場。DATA_URL が無いときに読む */
   DATA?: R2Bucket;
   /** 表の置き場 (DATA_URL か DATA の下)。FDL のリポジトリ (「…/」) か目録 (「….json」)。src/source.ts */
@@ -50,12 +53,13 @@ export type Data = {
 };
 
 const storeAt = (env: DataEnv): StoreAt => {
-  const { DATA_URL: base, DATA: bucket, GATEWAY: gateway } = env;
+  const { DATA_URL: base, DATA: bucket, GATEWAY: gateway, QUERIA_TOKEN: token } = env;
   if (base) {
-    const f = gateway
-      ? (input: RequestInfo | URL, init?: RequestInit) => gateway.fetch(input, init)
-      : undefined;
-    return (prefix) => httpStore(base + prefix, { fetch: f as typeof fetch | undefined });
+    // サービスバインディングで読むときは名乗らない (Internal はトークンを見ない)
+    const options: HttpOptions = gateway
+      ? { fetch: (input, init) => gateway.fetch(input, init) }
+      : { headers: token ? { Authorization: `Bearer ${token}` } : {} };
+    return (prefix) => httpStore(base + prefix, options);
   }
   if (bucket) return (prefix) => r2Store(bucket, prefix);
   throw new Error("DATA_URL is not set");
