@@ -72,19 +72,35 @@ curl "https://deflator.queria.io/v1/convert?amount=10000&from=1990&to=2025&key=Y
 
 ## セルフホスト
 
-自分の Cloudflare アカウントの Worker として、同じ API を動かせます。Node.js と pnpm を使います。
+自分の Cloudflare アカウントの Worker として、同じ API を動かせます。物価指数の表は自分の R2 バケットに写して読みます。写すのは更新のときだけで、API を呼ぶたびに data.queria.io を読むことはありません。Node.js と pnpm を使います。
 
 ```bash
 cd worker
 pnpm install
 npx wrangler login
+npx wrangler r2 bucket create deflator-data
+```
+
+R2 の [API トークン](https://developers.cloudflare.com/r2/api/tokens/)（S3 互換）を作り、環境変数に入れます。
+
+```bash
+export AWS_ENDPOINT_URL=https://<アカウント ID>.r2.cloudflarestorage.com
+export AWS_ACCESS_KEY_ID=…
+export AWS_SECRET_ACCESS_KEY=…
+```
+
+表を写して、デプロイします。
+
+```bash
+pnpm mirror
 pnpm self-host
 ```
 
 `https://deflator.<アカウントのサブドメイン>.workers.dev` で API が動きます。設定は [`worker/wrangler.self-host.jsonc`](worker/wrangler.self-host.jsonc) にあります。
 
-- 物価指数の表は Queria が公開しているデータセット（`https://data.queria.io/datasets/queria/deflator/`）から HTTP の Range で読みます。データのコピーもバケットも要りません。Queria の毎日の更新にそのまま追従します
-- data.queria.io の上限は IP アドレスごとに 1 分 300 回のデータファイルの読みです。足りないときは、Queria の API トークン（`qk_`）を secret の `QUERIA_TOKEN` に入れます（`npx wrangler secret put QUERIA_TOKEN -c wrangler.self-host.jsonc`）。上限がトークンごとに 1 分 3,000 回になります
+- `pnpm mirror` は [`fdl-js mirror`](https://github.com/queria-io/fdl-js#copying-a-dataset-to-your-own-bucket) で、`https://data.queria.io/datasets/queria/deflator/` の今のバージョンを `s3://deflator-data/datasets/queria/deflator/` に写します。data.queria.io への要求は 1 分に 200 回までに間引くので、トークンなしの上限（IP アドレスごとに 1 分 300 回）の中で写せます。バケット名を変えるときは `R2_BUCKET` に入れ、`wrangler.self-host.jsonc` の `bucket_name` も合わせます
+- Queria の表は毎日更新されます。追従するのは必要なときだけで構いません。追従するときは `pnpm mirror` をもう一度実行します。写してあるファイルは飛ばすので、新しいファイルだけが写ります。`pnpm mirror --prune` で、今のバージョンが使わない古いファイルをバケットから消せます
+- データの更新を引き受ける代わりに、API の呼び出しに Queria への依存も料金もありません
 - API キーの照合と回数の上限は付けていません。外に公開するときは、Cloudflare の WAF のレート制限などで上限をかけます
 
 ## 開発
@@ -96,7 +112,7 @@ pnpm install
 pnpm test        # 手元の小さな表 (test/fixture/) を読み、外部のサービスに接続しない
 pnpm typecheck
 pnpm check       # oxlint と oxfmt
-pnpm dev         # data.queria.io の表を読んで http://localhost:8787 で動かす
+pnpm dev         # data.queria.io の表を読んで http://localhost:8787 で動かす（worker/wrangler.dev.jsonc）
 
 # データセット (直下)。dataset-shared を shared/ に置く
 git clone https://github.com/queria-io/dataset-shared.git shared
