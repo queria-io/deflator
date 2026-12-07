@@ -86,18 +86,16 @@ const byArea = (rows: IndexRow[]): ReadonlyMap<string, Values> =>
     return areas.set(area, values);
   }, new Map<string, Map<string, number>>());
 
-/** バージョンごとに読んだもの。古いバージョンは捨てる */
+/**
+ * バージョンごとに読み終えたもの。古いバージョンは捨てる。読んでいる途中の Promise は覚えない。Workers では、
+ * あるリクエストが作った Promise を別のリクエストで待つと、作ったリクエストが先に終わったとき (呼び手の取り消しなど)
+ * に決着せず失敗し続けるため
+ */
 let kept: {
   version: string;
-  series?: Promise<SeriesRow[]>;
-  values: Map<string, Promise<ReadonlyMap<string, Values>>>;
+  series?: SeriesRow[];
+  values: Map<string, ReadonlyMap<string, Values>>;
 } | null = null;
-
-/** 失敗した読みは覚えない (次の問い合わせで読み直す) */
-const remember = <T>(p: Promise<T>, forget: () => void): Promise<T> => {
-  p.catch(forget);
-  return p;
-};
 
 export const openData = async (
   env: DataEnv,
@@ -108,21 +106,21 @@ export const openData = async (
   const cache = kept;
   return {
     version: index.version,
-    series: () =>
-      (cache.series ??= remember(
-        readTable<SeriesRow>(index, "deflator.series", (f) => readRows<SeriesRow>(f)).then((rows) =>
-          rows.map((r) => ({ ...r, periods: Number(r.periods) })),
-        ),
-        () => (cache.series = undefined),
-      )),
-    values: (series) => {
+    series: async () => {
+      if (cache.series) return cache.series;
+      const rows = await readTable<SeriesRow>(index, "deflator.series", (f) =>
+        readRows<SeriesRow>(f),
+      );
+      cache.series = rows.map((r) => ({ ...r, periods: Number(r.periods) }));
+      return cache.series;
+    },
+    values: async (series) => {
       const found = cache.values.get(series);
       if (found) return found;
-      const read = remember(
-        readTable(index, "deflator.price_index", (f) =>
+      const read = byArea(
+        await readTable(index, "deflator.price_index", (f) =>
           readWhere<IndexRow>(f, "series", series, ["area", "period", "value"]),
-        ).then(byArea),
-        () => cache.values.delete(series),
+        ),
       );
       cache.values.set(series, read);
       return read;
