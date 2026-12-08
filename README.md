@@ -123,4 +123,4 @@ uv run python worker/test/make-fixture.py   # テストの表を作り直す
 
 ## ライセンス
 
-[MIT](LICENSE)
+ライセンスは [FSL-1.1-MIT](LICENSE.md) です。自分や自社のために使う・動かす・直すのは自由で、同じものを他社向けのサービスとして提供することだけを禁じます。各バージョンは公開から 2 年たつと MIT License になります。
