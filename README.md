@@ -65,8 +65,8 @@ curl "https://deflator.queria.io/v1/convert?amount=10000&from=1990&to=2025&key=Y
 
 ## 使うデータ
 
-- 総務省 消費者物価指数（2020 年基準）。Queria の `e_stat` データセットの `cpi.price_index`
-- 内閣府 国民経済計算（四半期別 GDP 速報）。Queria の `cao` データセットの `sna.gdp_expenditure`
+- 総務省 消費者物価指数（2020 年基準）。Queria の `e_stat` データセットの `cpi.price_indexes_by_item`
+- 内閣府 国民経済計算（四半期別 GDP 速報）。Queria の `cao` データセットの `national_accounts.gdp_expenditure_quarterly`
 
 `models/` の dbt が、この 2 つから換算に使う系列だけを 1 つの表（`deflator.price_index`、約 13 万行）にまとめます。毎日 `.github/workflows/sync.yml` が作り直します。API（`worker/`）は data.queria.io から、表のバージョンの Parquet を直接読みます。
 
