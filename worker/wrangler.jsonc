@@ -19,4 +19,22 @@
     "DATA_SOURCE": "datasets/queria/deflator/",
   },
   "observability": { "enabled": true, "head_sampling_rate": 1, "issues": { "enabled": true } },
+  // stg (deflator.stg.queria.io、Cloudflare Access の内側)。キーの照合は queria-api-keys-stg。
+  // データは本番と同じ data.queria.io の公開データセットを読むだけ。
+  // named env はバインディングを継承しないので全部書き直す。workers.dev は Access を通らないので出さない
+  "env": {
+    "stg": {
+      "name": "queria-deflator-stg",
+      "workers_dev": false,
+      "routes": [{ "pattern": "deflator.stg.queria.io", "custom_domain": true }],
+      "services": [
+        { "binding": "GATEWAY", "service": "queria-data-gateway", "entrypoint": "Internal" },
+        { "binding": "KEYS", "service": "queria-api-keys-stg" },
+      ],
+      "vars": {
+        "DATA_URL": "https://data.queria.io/",
+        "DATA_SOURCE": "datasets/queria/deflator/",
+      },
+    },
+  },
 }
