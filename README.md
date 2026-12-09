@@ -123,7 +123,7 @@ uv run python worker/test/make-fixture.py   # テストの表を作り直す
 
 ## デプロイ
 
-Cloudflare の Workers Builds が、`production` ブランチへの push で本番（`queria-deflator`、https://deflator.queria.io）に、`main` への push で stg（`queria-deflator-stg`、https://deflator-stg.queria.io）にデプロイします。main に入った変更は、main → production の PR を「Create a merge commit」でマージすると本番に出ます。
+Cloudflare の Workers Builds が、`production` ブランチへの push で本番（`queria-deflator`、https://deflator.queria.io）に、`main` への push で stg（`queria-deflator-stg`、https://deflator.stg.queria.io）にデプロイします。main に入った変更は、main → production の PR を「Create a merge commit」でマージすると本番に出ます。
 
 stg は Cloudflare Access の内側にあり、API キーを stg の Queria で照合します。データは本番と同じ data.queria.io の公開データセットを読みます。手でデプロイするときは`worker/` で `pnpm run deploy`（本番）か `pnpm run deploy:stg`（stg）を実行します。
 
