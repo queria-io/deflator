@@ -2,7 +2,7 @@
 
 年や月をまたいだ金額を、物価指数で同じ時点の価格に換算する API です。「1990 年の 1 万円は 2025 年の価格でいくらか」「2000 年度の事業費を今の価格に直すといくらか」を返します。
 
-このリポジトリは、Queria が運用する API（deflator.queria.io）と、API が読む物価指数の表を作る dbt のデータセット（Queria の `deflator`）のソースです。自分の Cloudflare アカウントで同じ API を動かすこともできます（[セルフホスト](#セルフホスト)）。
+このリポジトリは、Queria が運用する API（deflator.queria.io）と、API が読む物価指数のテーブルを作る dbt のデータセット（Queria の `deflator`）のソースです。自分の Cloudflare アカウントで同じ API を動かすこともできます（[セルフホスト](#セルフホスト)）。
 
 ## 使い方
 
@@ -68,11 +68,11 @@ curl "https://deflator.queria.io/v1/convert?amount=10000&from=1990&to=2025&key=Y
 - 総務省 消費者物価指数（2020 年基準）。Queria の `e_stat` データセットの `cpi.price_indexes_by_item`
 - 内閣府 国民経済計算（四半期別 GDP 速報）。Queria の `cao` データセットの `national_accounts.gdp_expenditure_quarterly`
 
-`models/` の dbt が、この 2 つから換算に使う系列だけを 1 つの表（`deflator.price_index`、約 13 万行）にまとめます。毎日 `.github/workflows/sync.yml` が作り直します。API（`worker/`）は data.queria.io から、表のバージョンの Parquet を直接読みます。
+`models/` の dbt が、この 2 つから換算に使う系列だけを 1 つのテーブル（`deflator.price_index`、約 13 万行）にまとめます。毎日 `.github/workflows/sync.yml` が作り直します。API（`worker/`）は data.queria.io から、テーブルのバージョンの Parquet を直接読みます。
 
 ## セルフホスト
 
-自分の Cloudflare アカウントの Worker として、同じ API を動かせます。API は、自分の R2 バケットにコピーした物価指数の表を読みます。data.queria.io から取るのはコピーするときだけで、API を呼ぶたびには取りません。Node.js・pnpm・[uv](https://docs.astral.sh/uv/) を使います。
+自分の Cloudflare アカウントの Worker として、同じ API を動かせます。API は、自分の R2 バケットにコピーした物価指数のテーブルを読みます。data.queria.io から取るのはコピーするときだけで、API を呼ぶたびには取りません。Node.js・pnpm・[uv](https://docs.astral.sh/uv/) を使います。
 
 ```bash
 cd worker
@@ -89,7 +89,7 @@ export AWS_ACCESS_KEY_ID=…
 export AWS_SECRET_ACCESS_KEY=…
 ```
 
-表をコピーして、デプロイします。
+テーブルをコピーして、デプロイします。
 
 ```bash
 pnpm mirror
@@ -99,8 +99,8 @@ pnpm self-host
 `https://deflator.<アカウントのサブドメイン>.workers.dev` で API が動きます。設定は [`worker/wrangler.self-host.jsonc`](worker/wrangler.self-host.jsonc) にあります。
 
 - `pnpm mirror` は [`fdl mirror`](https://fdl.queria.io/reference/cli#fdl-mirror) で、`https://data.queria.io/datasets/queria/deflator/` の今のバージョンを `s3://deflator-data/datasets/queria/deflator/` にコピーします。data.queria.io への要求は 1 分に 200 回までに間引くので、トークンなしの上限（IP アドレスごとに 1 分 300 回）の中でコピーできます。バケット名を変えるときは `R2_BUCKET` に入れ、`wrangler.self-host.jsonc` の `bucket_name` も合わせます
-- Queria の表は毎日更新されます。最新のデータにするのは必要なときだけで構いません。そのときは `pnpm mirror` をもう一度実行します。コピー済みのファイルは飛ばすので、新しいファイルだけをコピーします。`pnpm mirror --prune` で、今のバージョンが使わない古いファイルをバケットから消せます
-- データの更新を引き受ける代わりに、API の呼び出しに Queria への依存も料金もありません
+- Queria のテーブルは毎日更新されます。最新のデータにするのは必要なときだけで構いません。そのときは `pnpm mirror` をもう一度実行します。コピー済みのファイルは飛ばすので、新しいファイルだけをコピーします。`pnpm mirror --prune` で、今のバージョンが使わない古いファイルをバケットから消せます
+- データの更新は自分で行います。その代わり、API の呼び出しに Queria への依存も料金もありません
 - API キーの照合と回数の上限は付けていません。外に公開するときは、Cloudflare の WAF のレート制限などで上限をかけます
 
 ## 開発
@@ -109,16 +109,16 @@ pnpm self-host
 # API (worker/)
 cd worker
 pnpm install
-pnpm test        # 手元の小さな表 (test/fixture/) を読み、外部のサービスに接続しない
+pnpm test        # 手元の小さなテーブル (test/fixture/) を読み、外部のサービスに接続しない
 pnpm typecheck
 pnpm check       # oxlint と oxfmt
-pnpm dev         # data.queria.io の表を読んで http://localhost:8787 で動かす（worker/wrangler.dev.jsonc）
+pnpm dev         # data.queria.io のテーブルを読んで http://localhost:8787 で動かす（worker/wrangler.dev.jsonc）
 
 # データセット (直下)。dataset-shared を shared/ に置く
 git clone https://github.com/queria-io/dataset-shared.git shared
 uv sync
 scripts/build.sh                            # dbt で作って fdl commit
-uv run python worker/test/make-fixture.py   # テストの表を作り直す
+uv run python worker/test/make-fixture.py   # テストのテーブルを作り直す
 ```
 
 ## デプロイ
