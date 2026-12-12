@@ -77,8 +77,8 @@ curl "https://deflator.queria.io/v1/convert?amount=10000&from=1990&to=2025&key=Y
 ```bash
 cd worker
 pnpm install
-npx wrangler login
-npx wrangler r2 bucket create deflator-data
+pnpm exec cf auth login
+pnpm exec cf r2 buckets create --name deflator-data
 ```
 
 R2 の [API トークン](https://developers.cloudflare.com/r2/api/tokens/)（S3 互換）を作り、環境変数に入れます。
@@ -96,9 +96,9 @@ pnpm mirror
 pnpm self-host
 ```
 
-`https://deflator.<アカウントのサブドメイン>.workers.dev` で API が動きます。設定は [`worker/wrangler.self-host.jsonc`](worker/wrangler.self-host.jsonc) にあります。
+`https://deflator.<アカウントのサブドメイン>.workers.dev` で API が動きます。設定は [`worker/cloudflare.config.ts`](worker/cloudflare.config.ts) の `self-host` にあります。
 
-- `pnpm mirror` は [`fdl mirror`](https://fdl.queria.io/reference/cli#fdl-mirror) で、`https://data.queria.io/datasets/queria/deflator/` の今のバージョンを `s3://deflator-data/datasets/queria/deflator/` にコピーします。data.queria.io への要求は 1 分に 200 回までに間引くので、トークンなしの上限（IP アドレスごとに 1 分 300 回）の中でコピーできます。バケット名を変えるときは `R2_BUCKET` に入れ、`wrangler.self-host.jsonc` の `bucket_name` も合わせます
+- `pnpm mirror` は [`fdl mirror`](https://fdl.queria.io/reference/cli#fdl-mirror) で、`https://data.queria.io/datasets/queria/deflator/` の今のバージョンを `s3://deflator-data/datasets/queria/deflator/` にコピーします。data.queria.io への要求は 1 分に 200 回までに間引くので、トークンなしの上限（IP アドレスごとに 1 分 300 回）の中でコピーできます。バケット名を変えるときは `R2_BUCKET` に入れ、`worker/cloudflare.config.ts` の `self-host` の R2 バケット名も合わせます
 - Queria のテーブルは毎日更新されます。最新のデータにするのは必要なときだけで構いません。そのときは `pnpm mirror` をもう一度実行します。コピー済みのファイルは飛ばすので、新しいファイルだけをコピーします。`pnpm mirror --prune` で、今のバージョンが使わない古いファイルをバケットから消せます
 - データの更新は自分で行います。その代わり、API の呼び出しに Queria への依存も料金もありません
 - API キーの照合と回数の上限は付けていません。外に公開するときは、Cloudflare の WAF のレート制限などで上限をかけます
@@ -112,7 +112,7 @@ pnpm install
 pnpm test        # 手元の小さなテーブル (test/fixture/) を読み、外部のサービスに接続しない
 pnpm typecheck
 pnpm check       # oxlint と oxfmt
-pnpm dev         # data.queria.io のテーブルを読んで http://localhost:8787 で動かす（worker/wrangler.dev.jsonc）
+pnpm dev         # data.queria.io のテーブルを読んで http://localhost:8787 で動かす（worker/cloudflare.config.ts の `development`）
 
 # データセット (直下)。dataset-shared を shared/ に置く
 git clone https://github.com/queria-io/dataset-shared.git shared
