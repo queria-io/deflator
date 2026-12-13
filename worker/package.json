@@ -16,6 +16,7 @@
     "build": "cf build"
   },
   "dependencies": {
+    "@queria-io/api-kit": "workspace:*",
     "@queria-io/fdl": "^0.22.1",
     "hono": "^4.13.14"
   },

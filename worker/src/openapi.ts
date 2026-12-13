@@ -27,7 +27,7 @@ const ERRORS = {
     "キーが止められている (code: key_suspended) か、キーに登録していない Origin から呼んだ (code: origin_not_allowed)",
   ),
   429: error(
-    "回数の上限を超えた (code: rate_limited)。無料のキーは 1 分に 300 回・1 日 5 万回、Pro のキーは 1 分に 3,000 回、キーなしは IP アドレスごとに 1 分に 10 回・1 日 100 回",
+    "回数の上限を超えた (code: rate_limited)。無料のキーは 1 分に 300 回・1 日 5 万回、Pro のキーは 1 分に 3,000 回。Retry-After に待つ秒数",
   ),
   500: error("サーバーの問題 (code: internal)"),
 };
@@ -68,7 +68,7 @@ const schemas = {
             ],
             description: "エラーの種類。一度出した code の意味は変えない",
           },
-          message: str("人が読むための説明 (日本語)"),
+          message: str("人が読むための説明 (英語)"),
         },
       },
     },
@@ -79,11 +79,7 @@ const schemas = {
     properties: {
       dataset: str("指数の表のデータセット (所有者/名前。queria/deflator)"),
       version: str("結果に使った表のバージョン (データセットのバージョンの ID)"),
-      attribution: {
-        type: "array",
-        items: { type: "string" },
-        description: "出典の表示。結果を公開するときは一緒に表示する",
-      },
+      attribution: str("出典の表示。結果を公開するときは一緒に表示する"),
     },
   },
   Series: {
@@ -115,9 +111,9 @@ export const openapi = {
     version: API_VERSION,
     description: [
       "物価指数の比で、ある期の金額を別の期の価格に換算する API。換算後の金額 = 金額 × 換算先の期の指数 ÷ 換算元の期の指数。",
-      "API キーを `key` のクエリか `Authorization: Bearer` で渡す。キーは [queria.io](https://queria.io/settings/developer-keys) でログインして発行する。ブラウザから呼ぶときは、呼び出し元の Origin をキーに登録する。",
+      "API キーは `Authorization: Bearer` で渡す。キーは [queria.io](https://queria.io/settings/developer-keys) でログインして発行する。ブラウザから呼ぶキーは呼び出し元の Origin を登録し、そのキーだけは `key` のクエリでも渡せる。",
       '結果を公開するときは `source.attribution` の出典も表示する。エラーは `{"error": {"code", "message"}}` の形で返す。',
-      "回数の上限はキーごとに、無料のキーが 1 分に 300 回・1 日 5 万回、Pro のキーが 1 分に 3,000 回。キーなしの試用は IP アドレスごとに 1 分に 10 回・1 日 100 回。",
+      "回数の上限はキーごとに、無料のキーが 1 分に 300 回・1 日 5 万回、Pro のキーが 1 分に 3,000 回。",
       "`info.version` はセマンティックバージョニングで付ける。1.0.0 より前は互換性を約束しないが、変えるときは [GitHub Releases](https://github.com/queria-io/deflator/releases) に書く。",
     ].join("\n\n"),
   },

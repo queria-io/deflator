@@ -18,10 +18,10 @@ const ATTRIBUTION: Record<string, string[]> = {
   ],
 };
 
-export type Source = { dataset: string; version: string; attribution: string[] };
+export type Source = { dataset: string; version: string; attribution: string };
 
 export const sourceOf = (version: string, sources: string[]): Source => ({
   dataset: DATASET,
   version,
-  attribution: [...new Set(sources.flatMap((s) => ATTRIBUTION[s] ?? [`出典：${s}`]))],
+  attribution: [...new Set(sources.flatMap((s) => ATTRIBUTION[s] ?? [`出典：${s}`]))].join(" / "),
 });
