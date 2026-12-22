@@ -8,7 +8,7 @@ import {
   readRows,
   readWhere,
   type Store,
-} from "@queria-io/fdl-js";
+} from "@queria-io/fdl";
 
 import type { Values } from "./convert";
 import type { Frequency } from "./period";

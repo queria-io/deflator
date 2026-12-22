@@ -36,7 +36,7 @@ describe("/v1/convert", () => {
     expect(tokyo.body).toMatchObject({ result: 1100, area: { name: "東京都区部" } });
     const gdp = await get("/v1/convert?amount=100&from=1994&to=2025Q3&series=gdp_deflator");
     expect(gdp.body).toMatchObject({ to: { period: "2025Q3" } });
-    expect((gdp.body.source as { attribution: string[] }).attribution[0]).toContain("国民経済計算");
+    expect((gdp.body.source as { attribution: string }).attribution).toContain("国民経済計算");
   });
 
   it("入力の誤りは invalid_request、無い系列・地域・期は not_found", async () => {
@@ -53,7 +53,7 @@ describe("/v1/convert", () => {
       body: {
         error: {
           code: "not_found",
-          message: "2026-10 の指数がありません (この系列の最新は 2026-09)",
+          message: "No index for 2026-10 (the latest in the series is 2026-09)",
         },
       },
     });

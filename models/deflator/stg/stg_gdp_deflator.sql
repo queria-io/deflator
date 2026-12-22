@@ -1,4 +1,4 @@
--- cao.sna.gdp_expenditure を読む。Queria の公開データセットの表をこのデータセットの raw とみなす。
+-- cao.national_accounts.gdp_expenditure_quarterly を読む。Queria の公開データセットの表をこのデータセットの raw とみなす。
 -- 国内総生産 (支出側) と民間最終消費支出のデフレーターの原系列を、暦年・年度・四半期で読む
 SELECT
     CASE item
@@ -15,7 +15,7 @@ SELECT
     END AS period,
     value,
     'https://www.esri.cao.go.jp/jp/sna/menu.html' AS source_url
-FROM cao.sna.gdp_expenditure
+FROM cao.national_accounts.gdp_expenditure_quarterly
 WHERE measure = 'deflator'
     AND adjustment = 'original'
     AND item_level = 1

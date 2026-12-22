@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { cloudflareTest } from "@cloudflare/vitest-pool-workers";
+import { cloudflareTest } from "@cloudflare/vitest-plugin";
 import { defineConfig, type Plugin } from "vitest/config";
 
 const FIXTURE_DIR = join(import.meta.dirname, "test/fixture");
@@ -28,7 +28,8 @@ export default defineConfig({
   plugins: [
     tableFixture,
     cloudflareTest({
-      wrangler: { configPath: "./wrangler.jsonc" },
+      // cloudflare.config.ts を mode test で読む (本番と同じ互換日付とバインディング)
+      config: true,
       miniflare: {
         // 本番は data.queria.io を GATEWAY で読む。テストは DATA_URL を空にして R2 の DATA の fixture/ を読む
         bindings: { DATA_SOURCE: "fixture/manifest.json", DATA_URL: "" },

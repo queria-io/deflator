@@ -19,7 +19,7 @@ import duckdb
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = Path(__file__).resolve().parent / "fixture"
 
-# (tab, cat01, area, area_name, time_name, value)
+# (tab, item_code, area_code, area_name, time_name, value)
 CPI = [
     ("1", "0001", "00000", "全国", "1970年", 30.9),
     ("1", "0001", "00000", "全国", "2020年", 100.0),
@@ -71,8 +71,8 @@ def main():
     e_stat = catalog(
         work,
         "e_stat",
-        "tab VARCHAR, cat01 VARCHAR, area VARCHAR, area_name VARCHAR, time_name VARCHAR, value DOUBLE",
-        "cpi.price_index",
+        "tab VARCHAR, item_code VARCHAR, area_code VARCHAR, area_name VARCHAR, time_name VARCHAR, value DOUBLE",
+        "cpi.price_indexes_by_item",
         CPI,
     )
     cao = catalog(
@@ -80,7 +80,7 @@ def main():
         "cao",
         "measure VARCHAR, adjustment VARCHAR, frequency VARCHAR, year INTEGER, quarter INTEGER, item VARCHAR, "
         "value DOUBLE, item_level INTEGER",
-        "sna.gdp_expenditure",
+        "national_accounts.gdp_expenditure_quarterly",
         [(*r, 1) for r in GDP],
     )
     out = work / "out"
