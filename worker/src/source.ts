@@ -1,5 +1,11 @@
-import { type Followed, followMain } from "@queria-io/api-kit";
-import { type DataFile, type Store, tableFiles, type Version } from "@queria-io/fdl";
+import {
+  type DataFile,
+  type Followed,
+  follow,
+  type Store,
+  tableFiles,
+  type Version,
+} from "@queria-io/fdl";
 
 /** プレフィックスの下を読む Store。本番は data.queria.io (httpStore)、テストは手元の R2 (r2Store) */
 export type StoreAt = (prefix: string) => Store;
@@ -70,11 +76,10 @@ export const loadIndex = async (
     }
     return found;
   }
-  let follow = mains.get(source);
-  if (!follow) {
-    const store = at(source);
-    follow = followMain(store, (v) => fromVersion(at, source, v));
-    mains.set(source, follow);
+  let followed = mains.get(source);
+  if (!followed) {
+    followed = follow(at(source), (v) => fromVersion(at, source, v));
+    mains.set(source, followed);
   }
-  return (await follow(waitUntil)).value;
+  return (await followed(waitUntil)).value;
 };

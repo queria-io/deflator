@@ -1,5 +1,5 @@
 // 物価換算 API。物価指数の比で、ある期の金額を別の期の価格に換算する。表は models/deflator/mart/ の dbt のモデル
-import { type ApiBindings, apiApp, fail } from "@queria-io/api-kit";
+import { type ApiBindings, apiApp, fail } from "./api/app";
 import type { Context } from "hono";
 
 import { sourceOf } from "./attribution";
@@ -20,7 +20,7 @@ const DEFAULT_SERIES = "cpi";
 /** 全国 */
 const DEFAULT_AREA = "00000";
 
-// エラーの形・CORS・API キーの照合 (/v1/*) は共通 (@queria-io/api-kit)。
+// エラーの形・CORS・API キーの照合 (/v1/*) は src/api/app.ts。
 // ブラウザの DuckDB (read_json) とスプレッドシートからも呼ぶ
 const app = apiApp<AppEnv>("deflator");
 

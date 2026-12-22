@@ -73,7 +73,7 @@ export default defineConfig(({ mode }) => {
             // entrypoint の Internal は Queria の API の Worker 用の入口で、トークンなしで公開データを読める。
             // refs/heads/main が指すバージョンを読む (src/source.ts)
             GATEWAY: bindings.worker({ worker: "queria-data-gateway", exportName: "Internal" }),
-            // API キーの照合と回数の上限 (@queria-io/api-kit)。queria.io の queria-api-keys
+            // API キーの照合と回数の上限 (src/api/keys.ts)。queria.io の queria-api-keys
             KEYS: bindings.worker({ worker: "queria-api-keys" }),
           },
         },
