@@ -43,12 +43,12 @@ const pointOf = (values: Values, p: Period): Point | ConvertError => {
   return {
     code: "not_found",
     message: !last
-      ? `この系列には ${p.period} と同じ種類の期がありません`
+      ? `This series has no periods of the same kind as ${p.period}`
       : first && p.period < first
-        ? `${p.period} の指数がありません (この系列の最初は ${first})`
+        ? `No index for ${p.period} (the series starts at ${first})`
         : p.period > last.period
-          ? `${p.period} の指数がありません (この系列の最新は ${last.period})`
-          : `${p.period} の指数がありません (この系列は ${first} から ${last.period} までで、${p.period} は欠けています)`,
+          ? `No index for ${p.period} (the latest in the series is ${last.period})`
+          : `No index for ${p.period} (the series runs from ${first} to ${last.period} without it)`,
   };
 };
 

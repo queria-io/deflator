@@ -1,7 +1,7 @@
 import {
   type DataFile,
-  openRef,
-  type Ref,
+  type Followed,
+  follow,
   type Store,
   tableFiles,
   type Version,
@@ -52,7 +52,7 @@ export const fromVersion = (at: StoreAt, root: string, version: Version): Index 
 });
 
 const manifests = new Map<string, Promise<Index>>();
-const mains = new Map<string, { ref: Ref; last?: { id: string; index: Index } }>();
+const mains = new Map<string, Followed<Index>>();
 
 /**
  * 置き場の表のファイル一覧。覚えている refs/heads/main のバージョンですぐ答え、refs は waitUntil で裏で読み直す。
@@ -76,16 +76,10 @@ export const loadIndex = async (
     }
     return found;
   }
-  let entry = mains.get(source);
-  if (!entry) {
-    entry = { ref: openRef(at(source), "refs/heads/main") };
-    mains.set(source, entry);
+  let followed = mains.get(source);
+  if (!followed) {
+    followed = follow(at(source), (v) => fromVersion(at, source, v));
+    mains.set(source, followed);
   }
-  const main = entry;
-  const v = await main.ref.current();
-  waitUntil(main.ref.refresh().catch(console.error));
-  if (main.last?.id === v.record.id) return main.last.index;
-  const index = fromVersion(at, source, v);
-  main.last = { id: v.record.id, index };
-  return index;
+  return (await followed(waitUntil)).value;
 };

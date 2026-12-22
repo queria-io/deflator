@@ -7,7 +7,7 @@
 ## 使い方
 
 ```bash
-curl "https://deflator.queria.io/v1/convert?amount=10000&from=1990&to=2025&key=YOUR_KEY"
+curl -H "Authorization: Bearer YOUR_KEY" "https://deflator.queria.io/v1/convert?amount=10000&from=1990&to=2025"
 ```
 
 ```json
@@ -125,7 +125,7 @@ uv run python worker/test/make-fixture.py   # テストのテーブルを作り�
 
 Cloudflare の Workers Builds が、`production` ブランチへの push で本番（`queria-deflator`、https://deflator.queria.io）に、`main` への push で stg（`queria-deflator-stg`、https://deflator.stg.queria.io）にデプロイします。main に入った変更は、main → production の PR を「Create a merge commit」でマージすると本番に出ます。
 
-stg は誰でも呼べますが、キーなしの試用はなく、stg の Queria で発行した API キーが要ります。キーは stg の Queria で照合します。データは本番と同じ data.queria.io の公開データセットを読みます。手でデプロイするときは`worker/` で `pnpm run deploy`（本番）か `pnpm run deploy:stg`（stg）を実行します。
+stg は誰でも呼べますが、stg の Queria で発行した API キーが要ります。キーは stg の Queria で照合します。データは本番と同じ data.queria.io の公開データセットを読みます。手でデプロイするときは`worker/` で `pnpm run deploy`（本番）か `pnpm run deploy:stg`（stg）を実行します。
 
 ## ライセンス
 
