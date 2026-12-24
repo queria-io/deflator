@@ -25,3 +25,14 @@ jobs:
       dataset_name: deflator
     secrets:
       DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+
+  # 物価指数の索引は Worker の静的アセットに入る (worker/sdb.config.ts)。Sync で main が進んだら、
+  # Workers Builds の deploy hook で Worker をビルドし直してデプロイする
+  deploy:
+    needs: sync
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: curl -fsS -X POST "$DEPLOY_HOOK"
+        env:
+          DEPLOY_HOOK: ${{ secrets.WORKERS_DEPLOY_HOOK_URL }}

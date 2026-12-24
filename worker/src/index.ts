@@ -24,7 +24,12 @@ const DEFAULT_AREA = "00000";
 // ブラウザの DuckDB (read_json) とスプレッドシートからも呼ぶ
 const app = apiApp<AppEnv>("deflator");
 
-const data = (c: Context<AppEnv>) => openData(c.env, (p) => c.executionCtx.waitUntil(p));
+/** 系列の一覧と、1 系列・1 地域の指数を同時に読む */
+const read = async (c: Context<AppEnv>, series: string, area: string) => {
+  const d = await openData(c.env);
+  const [rows, values] = await Promise.all([d.series(), d.values(series, area)]);
+  return { version: d.version, rows, values };
+};
 
 /** 系列と地域の一覧の行のうち、series と area のもの。無ければ文言 */
 const metaOf = (rows: SeriesRow[], series: string, area: string): SeriesRow | string => {
@@ -66,17 +71,16 @@ app.get("/v1/convert", async (c) => {
   if (typeof to === "string") return fail("invalid_request", to);
   const series = c.req.query("series") || DEFAULT_SERIES;
   const area = c.req.query("area") || DEFAULT_AREA;
-  const d = await data(c);
-  const meta = metaOf(await d.series(), series, area);
+  const { version, rows, values } = await read(c, series, area);
+  const meta = metaOf(rows, series, area);
   if (typeof meta === "string") return fail("not_found", meta);
-  const values = (await d.values(series)).get(area) ?? new Map<string, number>();
   const answer = convert(values, amount, from, to);
   if ("code" in answer) return fail(answer.code, answer.message);
   return c.json({
     ...answer,
     series: seriesOf(meta),
     area: areaOf(meta),
-    source: sourceOf(d.version, [meta.source]),
+    source: sourceOf(version, [meta.source]),
   });
 });
 
@@ -84,7 +88,7 @@ app.get("/v1/convert", async (c) => {
 app.get("/v1/series", async (c) => {
   const series = c.req.query("series");
   const area = c.req.query("area");
-  const d = await data(c);
+  const d = await openData(c.env);
   const rows = (await d.series()).filter(
     (r) => (!series || r.series === series) && (!area || r.area === area),
   );
@@ -111,10 +115,9 @@ app.get("/v1/index", async (c) => {
   if (!frequency) {
     return fail("invalid_request", `frequency is one of ${FREQUENCIES.join(", ")}`);
   }
-  const d = await data(c);
-  const meta = metaOf(await d.series(), series, area);
+  const { version, rows, values } = await read(c, series, area);
+  const meta = metaOf(rows, series, area);
   if (typeof meta === "string") return fail("not_found", meta);
-  const values = (await d.values(series)).get(area) ?? new Map<string, number>();
   return c.json({
     series: seriesOf(meta),
     area: areaOf(meta),
@@ -123,7 +126,7 @@ app.get("/v1/index", async (c) => {
       .filter(([period]) => kindOf(period) === frequency)
       .sort(([a], [b]) => (a < b ? -1 : 1))
       .map(([period, value]) => ({ period, value })),
-    source: sourceOf(d.version, [meta.source]),
+    source: sourceOf(version, [meta.source]),
   });
 });
 
