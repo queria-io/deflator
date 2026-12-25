@@ -36,7 +36,7 @@ export const openData = async (env: DataEnv): Promise<Data> => {
   const manifest = (kept.manifest ??= await loadManifest(search.destination, files));
   const db = await createClient(search, { files, manifest });
   return {
-    version: manifest.version,
+    version: manifest.sourceVersion,
     series: async () => (kept.series ??= (await db.series.all()) as SeriesRow[]),
     values: async (series, area) => {
       const key = `${series}/${area}`;
