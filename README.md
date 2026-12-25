@@ -33,6 +33,8 @@ curl -H "Authorization: Bearer YOUR_KEY" "https://deflator.queria.io/v1/convert?
 
 仕様書は https://deflator.queria.io/docs にあります。API キーは [queria.io](https://queria.io/settings/developer-keys) で発行します。
 
+各パスで定義していないクエリパラメータを送ると、API は HTTP 400（`invalid_request`）を返します。たとえば、`/v1/convert` で `to` を `too` と書くと、エラーの `message` に `Unknown parameter: too` と表示されます。
+
 ### 期の書き方
 
 | 種類 | 書き方 | ほかに受ける書き方 |

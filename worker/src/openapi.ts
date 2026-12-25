@@ -21,7 +21,7 @@ const query = (name: string, schema: object, description: string, required = fal
 });
 
 const ERRORS = {
-  400: error("パラメータが不正 (code: invalid_request)"),
+  400: error("未定義のクエリパラメータがあるか、値が不正です (code: invalid_request)"),
   401: error("API キーが正しくない (code: invalid_key)"),
   403: error(
     "キーが止められている (code: key_suspended) か、キーに登録していない Origin から呼んだ (code: origin_not_allowed)",
