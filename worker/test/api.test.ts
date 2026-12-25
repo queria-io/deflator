@@ -90,6 +90,21 @@ describe("/v1/series と /v1/index", () => {
 });
 
 describe("API の共通の決めごと", () => {
+  it.each([
+    ["/v1/convert?amount=100&from=2020&too=2025", "too"],
+    ["/v1/series?frequency=month", "frequency"],
+    ["/v1/index?frequncy=month", "frequncy"],
+  ])("未定義のパラメータがあると 400 を返す (%s)", async (url, name) => {
+    expect(await get(url)).toEqual({
+      status: 400,
+      body: { error: { code: "invalid_request", message: `Unknown parameter: ${name}` } },
+    });
+  });
+
+  it("ブラウザ用の key を受け付ける", async () => {
+    expect((await get("/v1/series?key=qa_test&series=cpi")).status).toBe(200);
+  });
+
   it("エラーは code と message を返し、無いパスも JSON の not_found にする", async () => {
     expect(await get("/v1/unknown")).toMatchObject({
       status: 404,

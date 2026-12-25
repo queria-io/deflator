@@ -1,5 +1,6 @@
 // 物価換算 API。物価指数の比で、ある期の金額を別の期の価格に換算する。表は models/deflator/mart/ の dbt のモデル
 import { type ApiBindings, apiApp, fail } from "./api/app";
+import { rejectUnknown } from "./api/parameters";
 import type { Context } from "hono";
 
 import { sourceOf } from "./attribution";
@@ -58,6 +59,7 @@ const periodOf = (name: string, value: string | undefined): Period | undefined |
 
 // amount を from の期の価格から to の期の価格に換算する。to を省くと from と同じ種類の最新の期
 app.get("/v1/convert", async (c) => {
+  rejectUnknown(new URL(c.req.url).searchParams, ["amount", "from", "to", "series", "area"]);
   const text = c.req.query("amount")?.normalize("NFKC").replaceAll(",", "").trim() ?? "";
   // 10 進の数だけを受ける (Number は 0x10・0b11 などの 16 進・2 進も読む)
   const amount = DECIMAL.test(text) ? Number(text) : NaN;
@@ -86,6 +88,7 @@ app.get("/v1/convert", async (c) => {
 
 // 系列と地域の一覧と、期の種類ごとの最初と最後の期。series・area で絞る
 app.get("/v1/series", async (c) => {
+  rejectUnknown(new URL(c.req.url).searchParams, ["series", "area"]);
   const series = c.req.query("series");
   const area = c.req.query("area");
   const d = await openData(c.env);
@@ -109,6 +112,7 @@ app.get("/v1/series", async (c) => {
 
 // 1 系列・1 地域の指数を期の順に返す。手元で何件も換算するときや、グラフに使う
 app.get("/v1/index", async (c) => {
+  rejectUnknown(new URL(c.req.url).searchParams, ["series", "area", "frequency"]);
   const series = c.req.query("series") || DEFAULT_SERIES;
   const area = c.req.query("area") || DEFAULT_AREA;
   const frequency = FREQUENCIES.find((f) => f === (c.req.query("frequency") || "year"));
