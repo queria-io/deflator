@@ -10,8 +10,7 @@ clean-targets:
   - "target"
   - "dbt_packages"
 
-# Worker (worker/src/source.ts) は DuckLake のカタログを読まず、ここで書いた Parquet を直接読む。
-# 表はまるごと作り直す (incremental にすると削除ファイルができ、Worker が問い合わせのたびに削除ファイルも読む)。
+# 表はまるごと作り直す。Worker は、この表から作った索引を読む (worker/sdb.config.ts)。
 # 行グループの大きさはスキーマに付ける (dbt は __dbt_tmp に書いてから改名するので、テーブルに付けても効かない)
 models:
   deflator:

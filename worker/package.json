@@ -4,27 +4,29 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "cf dev",
-    "self-host": "cf deploy --mode self-host",
-    "mirror": "uvx --from 'fdl-cli[s3]>=0.45.1' fdl mirror https://data.queria.io/datasets/queria/deflator/ s3://${R2_BUCKET:-deflator-data}/datasets/queria/deflator/",
-    "deploy": "cf deploy",
-    "deploy:stg": "cf deploy --mode stg",
+    "dev": "pnpm build:data && cf dev",
+    "self-host": "pnpm build:data && cf deploy --mode self-host",
+    "build:data": "sdb build",
+    "deploy": "pnpm build:data && cf deploy",
+    "deploy:stg": "pnpm build:data && cf deploy --mode stg",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "check": "oxlint && oxfmt --check .",
     "fix": "oxlint --fix && oxfmt .",
-    "build": "cf build"
+    "build": "pnpm build:data && cf build"
   },
   "dependencies": {
     "@hono/zod-openapi": "^1.6.3",
-    "@queria-io/fdl": "^0.32.0",
     "hono": "^4.13.14",
+    "static-db-builder": "^0.8.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.0.3",
     "@cloudflare/vitest-plugin": "^1.0.0",
     "@cloudflare/workers-types": "^5.20261014.1",
+    "@queria-io/fdl": "^0.32.0",
+    "@types/node": "26.6.12",
     "cf": "1.1.0",
     "oxfmt": "^0.73.0",
     "oxlint": "^1.76.0",
