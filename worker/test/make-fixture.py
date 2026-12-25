@@ -3,10 +3,9 @@
 usage (リポジトリの直下で): uv run python worker/test/make-fixture.py
 
 本番と同じ dbt のモデルを、e_stat と cao のデータセットの代わりに手元のカタログ (下の架空の値) に向けて流し、
-Parquet とファイルの一覧 test/fixture/manifest.json を置く (Worker は目録から読む。src/source.ts)。
+Parquet を置く。テストはこの Parquet から索引を作る (vitest.config.ts)。
 値は架空のもの。表に入れない行 (変化率・地方・季節調整系列) も混ぜて、stg の絞り込みを試す
 """
-import json
 import os
 import shutil
 import subprocess
@@ -98,13 +97,10 @@ def main():
     )
     shutil.rmtree(FIXTURE, ignore_errors=True)
     FIXTURE.mkdir(parents=True)
-    tables = {}
     for table in ("price_index", "series"):
         files = sorted(out.glob(f"deflator/{table}*/*.parquet"))
         for i, f in enumerate(files):
             shutil.copy(f, FIXTURE / f"{table}-{i}.parquet")
-        tables[f"deflator.{table}"] = [f"{table}-{i}.parquet" for i in range(len(files))]
-    (FIXTURE / "manifest.json").write_text(json.dumps({"version": "local", "tables": tables}, indent=2) + "\n")
     shutil.rmtree(work)
 
 

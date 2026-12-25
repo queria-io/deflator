@@ -1,40 +1,46 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { cloudflareTest } from "@cloudflare/vitest-plugin";
-import { defineConfig, type Plugin } from "vitest/config";
+import { buildProject, type SourcePlugin } from "static-db-builder/build";
+import { parquet } from "static-db-builder/source/parquet";
+import { defineConfig } from "vitest/config";
+
+import config, { withKeys } from "./sdb.config";
 
 const FIXTURE_DIR = join(import.meta.dirname, "test/fixture");
-const MODULE_ID = "virtual:table-fixture";
+const OUT = mkdtempSync(join(tmpdir(), "deflator-"));
 
-/** テストの表 (test/fixture/ の Parquet と目録) を { 相対パス: ArrayBuffer } として import できるようにする */
-const tableFixture: Plugin = {
-  name: "table-fixture",
-  resolveId: (id) => (id === MODULE_ID ? `\0${MODULE_ID}` : null),
-  load(id) {
-    if (id !== `\0${MODULE_ID}`) return null;
-    const entries = readdirSync(FIXTURE_DIR, { recursive: true, encoding: "utf8" })
-      .filter((f) => f.endsWith(".parquet") || f.endsWith(".json"))
-      .map(
-        (f) =>
-          `${JSON.stringify(f)}: Uint8Array.from(atob("${readFileSync(join(FIXTURE_DIR, f)).toString("base64")}"), (c) => c.charCodeAt(0)).buffer`,
-      )
-      .join(",\n");
-    return `export default {${entries}};`;
+/** テストの表 (test/make-fixture.py)。バージョンは local */
+const fixture: SourcePlugin = {
+  async snapshot(context) {
+    const source = parquet(
+      {
+        price_index: join(FIXTURE_DIR, "price_index-0.parquet"),
+        series: join(FIXTURE_DIR, "series-0.parquet"),
+      },
+      { snapshotDir: join(OUT, "sources") },
+    );
+    return { ...(await source.snapshot(context)), version: "local" };
   },
 };
 
+// 本番と同じ設定で、テストの表から索引を作る
+await buildProject({
+  ...config,
+  source: withKeys(fixture),
+  host: { ...config.host, directory: join(OUT, "public/data") },
+  output: join(OUT, "sdb.generated.ts"),
+});
+
 export default defineConfig({
   plugins: [
-    tableFixture,
     cloudflareTest({
       // cloudflare.config.ts を mode test で読む (本番と同じ互換日付とバインディング)
       config: true,
       miniflare: {
-        // 本番は data.queria.io を GATEWAY で読む。テストは DATA_URL を空にして R2 の DATA の fixture/ を読む
-        bindings: { DATA_SOURCE: "fixture/manifest.json", DATA_URL: "" },
-        r2Buckets: ["DATA"],
-        serviceBindings: { GATEWAY: () => new Response(null, { status: 404 }) },
+        assets: { directory: join(OUT, "public"), binding: "ASSETS" },
         // 本番は queria.io の照合の Worker。テストはすべての呼び出しを Pro のキーとして通す
         workers: [
           {

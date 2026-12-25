@@ -68,38 +68,23 @@ curl -H "Authorization: Bearer YOUR_KEY" "https://deflator.queria.io/v1/convert?
 - 総務省 消費者物価指数（2020 年基準）。Queria の `e_stat` データセットの `cpi.price_indexes_by_item`
 - 内閣府 国民経済計算（四半期別 GDP 速報）。Queria の `cao` データセットの `national_accounts.gdp_expenditure_quarterly`
 
-`models/` の dbt が、この 2 つから換算に使う系列だけを 1 つのテーブル（`deflator.price_index`、約 13 万行）にまとめます。毎日 `.github/workflows/sync.yml` が作り直します。API（`worker/`）は data.queria.io から、テーブルのバージョンの Parquet を直接読みます。
+`models/` の dbt が、この 2 つから換算に使う系列だけを 1 つのテーブル（`deflator.price_index`、約 13 万行）にまとめます。毎日 `.github/workflows/sync.yml` が作り直します。API（`worker/`）は、[SDB](https://github.com/queria-io/static-db-builder) がこのテーブルから作った索引を読みます。索引の設定は [`worker/sdb.config.ts`](worker/sdb.config.ts) にあり、1 つの系列・地域の指数を 1 ファイルの読み取りで引けます。索引は Worker と一緒に静的アセットとしてデプロイし、テーブルを作り直すたびにデプロイし直します。
 
 ## セルフホスト
 
-自分の Cloudflare アカウントの Worker として、同じ API を動かせます。API は、自分の R2 バケットにコピーした物価指数のテーブルを読みます。data.queria.io から取るのはコピーするときだけで、API を呼ぶたびには取りません。Node.js・pnpm・[uv](https://docs.astral.sh/uv/) を使います。
+自分の Cloudflare アカウントの Worker として、同じ API を動かせます。物価指数の索引は手元で作り、Worker の静的アセットとして一緒にデプロイします。Node.js 24 と pnpm を使います。
 
 ```bash
 cd worker
 pnpm install
 pnpm exec cf auth login
-pnpm exec cf r2 buckets create --name deflator-data
-```
-
-R2 の [API トークン](https://developers.cloudflare.com/r2/api/tokens/)（S3 互換）を作り、環境変数に入れます。
-
-```bash
-export AWS_ENDPOINT_URL=https://<アカウント ID>.r2.cloudflarestorage.com
-export AWS_ACCESS_KEY_ID=…
-export AWS_SECRET_ACCESS_KEY=…
-```
-
-テーブルをコピーして、デプロイします。
-
-```bash
-pnpm mirror
 pnpm self-host
 ```
 
 `https://deflator.<アカウントのサブドメイン>.workers.dev` で API が動きます。設定は [`worker/cloudflare.config.ts`](worker/cloudflare.config.ts) の `self-host` にあります。
 
-- `pnpm mirror` は [`fdl mirror`](https://fdl.queria.io/reference/cli#fdl-mirror) で、`https://data.queria.io/datasets/queria/deflator/` の今のバージョンを `s3://deflator-data/datasets/queria/deflator/` にコピーします。data.queria.io への要求は 1 分に 200 回までに間引くので、トークンなしの上限（IP アドレスごとに 1 分 300 回）の中でコピーできます。バケット名を変えるときは `R2_BUCKET` に入れ、`worker/cloudflare.config.ts` の `self-host` の R2 バケット名も合わせます
-- Queria のテーブルは毎日更新されます。最新のデータにするのは必要なときだけで構いません。そのときは `pnpm mirror` をもう一度実行します。コピー済みのファイルは飛ばすので、新しいファイルだけをコピーします。`pnpm mirror --prune` で、今のバージョンが使わない古いファイルをバケットから消せます
+- `pnpm self-host` は、data.queria.io の `deflator` データセットの今のバージョンから索引を作ってからデプロイします。API を呼ぶたびに data.queria.io を読むことはありません
+- Queria のテーブルは毎日更新されます。最新のデータにするのは必要なときだけで構いません。そのときは `pnpm self-host` をもう一度実行します
 - データの更新は自分で行います。その代わり、API の呼び出しに Queria への依存も料金もありません
 - API キーの照合と回数の上限は付けていません。外に公開するときは、Cloudflare の WAF のレート制限などで上限をかけます
 
@@ -109,10 +94,11 @@ pnpm self-host
 # API (worker/)
 cd worker
 pnpm install
+pnpm build:data  # data.queria.io の deflator から索引を作る (public/data/ と src/sdb.generated.ts)
 pnpm test        # 手元の小さなテーブル (test/fixture/) を読み、外部のサービスに接続しない
 pnpm typecheck
 pnpm check       # oxlint と oxfmt
-pnpm dev         # data.queria.io のテーブルを読んで http://localhost:8787 で動かす（worker/cloudflare.config.ts の `development`）
+pnpm dev         # 索引を作ってから http://localhost:8787 で動かす（worker/cloudflare.config.ts の `development`）
 
 # データセット (直下)。dataset-shared を shared/ に置く
 git clone https://github.com/queria-io/dataset-shared.git shared
@@ -121,11 +107,13 @@ scripts/build.sh                            # dbt で作って fdl commit
 uv run python worker/test/make-fixture.py   # テストのテーブルを作り直す
 ```
 
+`worker/src/sdb.generated.ts`（列の型と検索の一覧）は `pnpm build:data` が作るファイルで、Git に入れます。テーブルの列や型が変わるとビルドが止まるので、内容を確認して `pnpm exec sdb build --update` で受け入れ、書き換わったファイルをコミットします。
+
 ## デプロイ
 
-Cloudflare の Workers Builds が、`production` ブランチへの push で本番（`queria-deflator`、https://deflator.queria.io）に、`main` への push で stg（`queria-deflator-stg`、https://deflator.stg.queria.io）にデプロイします。main に入った変更は、main → production の PR を「Create a merge commit」でマージすると本番に出ます。
+Cloudflare の Workers Builds が、`production` ブランチへの push で本番（`queria-deflator`、https://deflator.queria.io）に、`main` への push で stg（`queria-deflator-stg`、https://deflator.stg.queria.io）にデプロイします。main に入った変更は、main → production の PR を「Create a merge commit」でマージすると本番に出ます。索引は `pnpm run deploy` と `pnpm run deploy:stg` の中で作ります。毎日の Sync のあとは、`.github/workflows/sync.yml` の `deploy` ジョブが本番のトリガーの deploy hook（シークレット `WORKERS_DEPLOY_HOOK_URL`）を呼び、新しいテーブルで本番をデプロイし直します。
 
-stg は誰でも呼べますが、stg の Queria で発行した API キーが要ります。キーは stg の Queria で照合します。データは本番と同じ data.queria.io の公開データセットを読みます。手でデプロイするときは`worker/` で `pnpm run deploy`（本番）か `pnpm run deploy:stg`（stg）を実行します。
+stg は誰でも呼べますが、stg の Queria で発行した API キーが要ります。キーは stg の Queria で照合します。索引は本番と同じ data.queria.io の公開データセットから、デプロイのときに作ります。手でデプロイするときは`worker/` で `pnpm run deploy`（本番）か `pnpm run deploy:stg`（stg）を実行します。
 
 ## ライセンス
 

@@ -1,15 +1,8 @@
 import { env } from "cloudflare:test";
-import fixtures from "virtual:table-fixture";
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { app } from "../src/index";
 import { openapi } from "../src/openapi";
-
-beforeAll(async () => {
-  await Promise.all(
-    Object.entries(fixtures).map(([path, data]) => env.DATA.put(`fixture/${path}`, data)),
-  );
-});
 
 const get = async (url: string) => {
   const res = await app.request(url, {}, env);
