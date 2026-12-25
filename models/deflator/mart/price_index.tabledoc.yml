@@ -1,5 +1,7 @@
 $schema: https://tabledoc.queria.io/schemas/table/v1.json
-title: 物価指数
+title:
+  ja: 物価指数
+  en: Price indices
 description: |-
   金額の換算に使う物価指数です。1 行が 1 系列・1 地域・1 期です。
 
