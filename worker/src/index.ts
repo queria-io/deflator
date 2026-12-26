@@ -64,7 +64,7 @@ app.get("/v1/convert", async (c) => {
   // 10 進の数だけを受ける (Number は 0x10・0b11 などの 16 進・2 進も読む)
   const amount = DECIMAL.test(text) ? Number(text) : NaN;
   if (!Number.isFinite(amount) || Math.abs(amount) > MAX_AMOUNT) {
-    return fail("invalid_request", "amount must be a number");
+    return fail("invalid_request", "amount must be a number from -1e15 to 1e15");
   }
   const from = periodOf("from", c.req.query("from"));
   if (from === undefined) return fail("invalid_request", "from is required");

@@ -32,6 +32,19 @@ describe("/v1/convert", () => {
     expect((gdp.body.source as { attribution: string }).attribution).toContain("国民経済計算");
   });
 
+  it("金額は絶対値 1000 兆まで受け、超えたら範囲を示して断る", async () => {
+    expect((await get("/v1/convert?amount=-1e15&from=2020")).status).toBe(200);
+    expect(await get("/v1/convert?amount=1000000000000001&from=2020")).toEqual({
+      status: 400,
+      body: {
+        error: {
+          code: "invalid_request",
+          message: "amount must be a number from -1e15 to 1e15",
+        },
+      },
+    });
+  });
+
   it("入力の誤りは invalid_request、無い系列・地域・期は not_found", async () => {
     expect((await get("/v1/convert?from=2020")).status).toBe(400);
     expect((await get("/v1/convert?amount=abc&from=2020")).status).toBe(400);
