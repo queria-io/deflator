@@ -1,6 +1,6 @@
 // 物価指数の索引を読む。索引は sdb build がデータセットから作り (sdb.config.ts)、Worker と一緒に静的アセットとしてデプロイする。
 // 1 系列・1 地域の指数と、系列の一覧は、一度読んだら isolate の中で覚えておく
-import { createClient, httpFiles, loadManifest, type Manifest } from "static-db-builder/client";
+import { createClient, loadManifest } from "static-db-builder/client";
 
 import type { Values } from "./convert";
 import type { Frequency } from "./period";
@@ -27,14 +27,18 @@ export type Data = {
  * 覚えない。Workers では、あるリクエストが作った Promise を別のリクエストで待つと、作ったリクエストが先に終わったとき
  * (呼び手の取り消しなど) に決着せず失敗し続けるため
  */
-const kept: { manifest?: Manifest; series?: SeriesRow[]; values: Map<string, Values> } = {
-  values: new Map(),
-};
+const kept: { series?: SeriesRow[]; values: Map<string, Values> } = { values: new Map() };
+const memory = new Map<string, unknown>();
 
 export const openData = async (env: DataEnv): Promise<Data> => {
-  const files = httpFiles("https://assets.local/", (url) => env.ASSETS.fetch(url));
-  const manifest = (kept.manifest ??= await loadManifest(search.destination, files));
-  const db = await createClient(search, { files, manifest });
+  const options = {
+    from: "https://assets.local/",
+    fetch: (url: string) => env.ASSETS.fetch(url),
+    memory,
+    maxAge: Infinity,
+  };
+  const manifest = await loadManifest(search, options);
+  const db = await createClient(search, { ...options, manifest });
   return {
     version: manifest.sourceVersion,
     series: async () => (kept.series ??= (await db.series.all()) as SeriesRow[]),
