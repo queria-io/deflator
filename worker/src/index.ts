@@ -1,5 +1,5 @@
 // 物価換算 API。物価指数の比で、ある期の金額を別の期の価格に換算する。表は models/deflator/mart/ の dbt のモデル
-import { type ApiBindings, apiApp, fail } from "./api/app";
+import { type ApiBindings, apiApp, fail, reject } from "./api/app";
 import { rejectUnknown } from "./api/parameters";
 import type { Context } from "hono";
 
@@ -64,7 +64,7 @@ app.get("/v1/convert", async (c) => {
   // 10 進の数だけを受ける (Number は 0x10・0b11 などの 16 進・2 進も読む)
   const amount = DECIMAL.test(text) ? Number(text) : NaN;
   if (!Number.isFinite(amount) || Math.abs(amount) > MAX_AMOUNT) {
-    return fail("invalid_request", "amount must be a number");
+    return fail("invalid_request", "amount must be a number from -1e15 to 1e15");
   }
   const from = periodOf("from", c.req.query("from"));
   if (from === undefined) return fail("invalid_request", "from is required");
@@ -133,6 +133,11 @@ app.get("/v1/index", async (c) => {
     source: sourceOf(version, [meta.source]),
   });
 });
+
+// 経路はあるが、メソッドが違う
+for (const path of ["/v1/convert", "/v1/series", "/v1/index"]) {
+  app.all(path, () => reject("method_not_allowed", "Use GET", { Allow: "GET" }));
+}
 
 app.get("/openapi.json", (c) => c.json(openapi, 200, { "Cache-Control": "public, max-age=3600" }));
 app.get("/docs", (c) => c.html(DOCS_HTML, 200, { "Cache-Control": "public, max-age=3600" }));
