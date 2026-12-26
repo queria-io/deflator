@@ -11,8 +11,7 @@ export const withKeys = (source: SourcePlugin) =>
   });
 
 export default {
-  source: withKeys(fdl("https://data.queria.io/datasets/queria/deflator/")),
-  schema: "deflator",
+  source: withKeys(fdl("https://data.queria.io/datasets/queria/deflator/", { schema: "deflator" })),
   indexes: {
     price_index: { byKey: exact("key", { order: ["period"] }) },
     series: { all: all({ order: ["series", "area", "frequency"] }) },

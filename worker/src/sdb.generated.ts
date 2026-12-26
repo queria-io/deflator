@@ -52,7 +52,7 @@ export const search = {
   destination: {"host":{"delivery":"bundled","maxFiles":100000,"reserveFiles":5000,"maxFile":26214400,"range":false},"path":"data","manifest":"manifest.json","pin":{"bundled":true}},
 } as const;
 
-/** Client passed to check.expect and check.answer. */
+/** Client passed to check.expect and check.compare.answer. */
 export type Database = import("static-db-builder/client").Client<
   typeof search.indexes,
   {}
