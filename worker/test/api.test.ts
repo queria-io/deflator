@@ -112,6 +112,18 @@ describe("API の共通の決めごと", () => {
     });
   });
 
+  it.each(["/v1/convert", "/v1/series", "/v1/index"])(
+    "メソッドが違えば 405 と Allow を返す (%s)",
+    async (path) => {
+      const res = await app.request(path, { method: "POST" }, env);
+      expect(res.status).toBe(405);
+      expect(res.headers.get("Allow")).toBe("GET");
+      expect(await res.json()).toEqual({
+        error: { code: "method_not_allowed", message: "Use GET" },
+      });
+    },
+  );
+
   it("仕様書のパスは app の経路とそろっている", async () => {
     const { body } = await get("/openapi.json");
     const spec = body as typeof openapi;
