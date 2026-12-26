@@ -1,6 +1,8 @@
 $schema: https://tabledoc.queria.io/schemas/dataset/v1.json
 name: deflator
-title: 物価指数（金額の換算用）
+title:
+  ja: 物価指数（金額の換算用）
+  en: Price indices for adjusting amounts
 description: |-
   年や月をまたいだ金額を同じ価格に換算するための物価指数です。消費者物価指数（総務省）の総合と、生鮮食品・エネルギー・持家の帰属家賃を除く総合を全国と 52 の市で、GDP デフレーターと民間最終消費支出デフレーター（内閣府）を全国で持ちます。Queria Deflator（deflator.queria.io）がこのテーブルを読みます。
 
@@ -40,6 +42,8 @@ spatial_coverage: [JP]
 update_frequency: monthly
 schemas:
   - name: deflator
-    title: 物価指数
+    title:
+      ja: 物価指数
+      en: Price indices
 
 synonyms: [デフレーター, 実質化, 物価換算, Deflator]
