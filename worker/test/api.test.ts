@@ -32,6 +32,19 @@ describe("/v1/convert", () => {
     expect((gdp.body.source as { attribution: string }).attribution).toContain("国民経済計算");
   });
 
+  it("金額は絶対値 1000 兆まで受け、超えたら範囲を示して断る", async () => {
+    expect((await get("/v1/convert?amount=-1e15&from=2020")).status).toBe(200);
+    expect(await get("/v1/convert?amount=1000000000000001&from=2020")).toEqual({
+      status: 400,
+      body: {
+        error: {
+          code: "invalid_request",
+          message: "amount must be a number from -1e15 to 1e15",
+        },
+      },
+    });
+  });
+
   it("入力の誤りは invalid_request、無い系列・地域・期は not_found", async () => {
     expect((await get("/v1/convert?from=2020")).status).toBe(400);
     expect((await get("/v1/convert?amount=abc&from=2020")).status).toBe(400);
@@ -111,6 +124,18 @@ describe("API の共通の決めごと", () => {
       body: { error: { code: "not_found" } },
     });
   });
+
+  it.each(["/v1/convert", "/v1/series", "/v1/index"])(
+    "メソッドが違えば 405 と Allow を返す (%s)",
+    async (path) => {
+      const res = await app.request(path, { method: "POST" }, env);
+      expect(res.status).toBe(405);
+      expect(res.headers.get("Allow")).toBe("GET");
+      expect(await res.json()).toEqual({
+        error: { code: "method_not_allowed", message: "Use GET" },
+      });
+    },
+  );
 
   it("仕様書のパスは app の経路とそろっている", async () => {
     const { body } = await get("/openapi.json");
