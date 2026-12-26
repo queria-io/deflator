@@ -19,7 +19,7 @@ curl -H "Authorization: Bearer YOUR_KEY" "https://deflator.queria.io/v1/convert?
   "to": { "period": "2025", "value": 111.9 },
   "series": { "id": "cpi", "name": "消費者物価指数 総合", "base": "2020年=100", "source_url": "https://www.stat.go.jp/data/cpi/" },
   "area": { "code": "00000", "name": "全国" },
-  "source": { "dataset": "queria/deflator", "version": "…", "attribution": ["出典：総務省「消費者物価指数」…"] }
+  "source": { "dataset": "queria/deflator", "version": "…", "attribution": "出典：総務省「消費者物価指数」…" }
 }
 ```
 
@@ -56,6 +56,8 @@ curl -H "Authorization: Bearer YOUR_KEY" "https://deflator.queria.io/v1/convert?
 | `cpi_ex_rent` | 消費者物価指数 持家の帰属家賃を除く総合（実質賃金の計算に使う） | 全国・52 の市 | 1970 年から |
 | `gdp_deflator` | GDP デフレーター（国内総生産（支出側）、原系列） | 全国 | 1994 年から（四半期・暦年・年度） |
 | `consumption_deflator` | 民間最終消費支出デフレーター（原系列） | 全国 | 1994 年から |
+
+市の指数は、市によって最初の年が違います。那覇市・川崎市は 1975 年、浜松市・堺市は 2010 年、相模原市は 2015 年からです。`cpi_core_core` の市の指数は、東京都区部を除いて 2015 年からです。系列と地域ごとの期の範囲は `/v1/series` で確認できます。
 
 `area` は `00000`（全国、既定）か、市の 5 桁の標準地域コード（`13100` は東京都区部）です。市の消費者物価指数は市ごとに 2020年=100 なので、市どうしで物価の水準は比較できません。
 
