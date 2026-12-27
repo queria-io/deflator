@@ -10,11 +10,18 @@ description: |-
 
   出典：総務省「消費者物価指数」、内閣府「国民経済計算」。Queria の e_stat・cao のデータセットから作成し、値は変えていません。このサービスは、政府統計総合窓口(e-Stat)のAPI機能を使用していますが、サービスの内容は国によって保証されたものではありません。
 topics:
-  - 物価
-  - 消費者物価指数
-  - CPI
-  - GDP デフレーター
-  - 実質化
+  ja:
+    - 物価
+    - 消費者物価指数
+    - CPI
+    - GDP デフレーター
+    - 実質化
+  en:
+    - prices
+    - consumer price index
+    - CPI
+    - GDP deflator
+    - inflation adjustment
 language: ja
 licenses:
   - JP-GOV-STD-2.0
