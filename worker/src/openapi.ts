@@ -22,12 +22,14 @@ const query = (name: string, schema: object, description: string, required = fal
 
 const ERRORS = {
   400: error("未定義のクエリパラメータがあるか、値が不正です (code: invalid_request)"),
-  401: error("API キーが正しくない (code: invalid_key)"),
+  401: error(
+    "API キーが正しくない (code: invalid_key) か、有効期限が切れている (code: key_expired)",
+  ),
   403: error(
-    "キーが止められている (code: key_suspended) か、キーに登録していない Origin から呼んだ (code: origin_not_allowed)",
+    "キーが止められている (code: key_suspended)、キーに登録していない Origin から呼んだ (code: origin_not_allowed)、キーでこの API を許可していない (code: api_not_allowed)",
   ),
   429: error(
-    "回数の上限を超えた (code: rate_limited)。無料のキーは 1 分に 300 回・1 日 5 万回、Pro のキーは 1 分に 3,000 回。Retry-After に待つ秒数",
+    "回数の上限を超えた (code: rate_limited)。無料のキーは 1 分に 300 回・1 日 5 万回、Pro のキーは 1 分に 3,000 回。アカウントの月間枠を使い切ったときは code: quota_exceeded。Retry-After に次に呼べるまでの秒数",
   ),
   500: error("サーバーの問題 (code: internal)"),
 };
@@ -60,11 +62,14 @@ const schemas = {
             enum: [
               "invalid_request",
               "invalid_key",
+              "key_expired",
               "key_suspended",
               "origin_not_allowed",
+              "api_not_allowed",
               "not_found",
               "method_not_allowed",
               "rate_limited",
+              "quota_exceeded",
               "internal",
             ],
             description: "エラーの種類。一度出した code の意味は変えない",
