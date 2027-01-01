@@ -27,12 +27,12 @@ deflator:
             # 既定のままだと小さいテーブルがカタログの中に収まり parquet が生成されない
             DATA_INLINING_ROW_LIMIT: 0
         # 消費者物価指数 (e_stat.cpi.price_indexes_by_item)。読むだけ
-        - path: "{{ env_var('E_STAT', 'ducklake:https://data.queria.io/datasets/queria/e_stat/metadata.db') }}"
+        - path: "{{ 'ducklake:' ~ env_var('UPSTREAM_CATALOGS', '') ~ '/e_stat/metadata.db' if env_var('UPSTREAM_CATALOGS', '') else env_var('E_STAT', 'ducklake:https://data.queria.io/datasets/queria/e_stat/metadata.db') }}"
           alias: e_stat
           is_ducklake: true
           read_only: true
         # GDP デフレーター (cao.national_accounts.gdp_expenditure_quarterly)。読むだけ
-        - path: "{{ env_var('CAO', 'ducklake:https://data.queria.io/datasets/queria/cao/metadata.db') }}"
+        - path: "{{ 'ducklake:' ~ env_var('UPSTREAM_CATALOGS', '') ~ '/cao/metadata.db' if env_var('UPSTREAM_CATALOGS', '') else env_var('CAO', 'ducklake:https://data.queria.io/datasets/queria/cao/metadata.db') }}"
           alias: cao
           is_ducklake: true
           read_only: true
