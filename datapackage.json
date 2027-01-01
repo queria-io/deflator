@@ -67,6 +67,10 @@
     "Deflator"
   ],
   "$schema": "https://fdl.queria.io/schemas/dataset/v1.json",
+  "dependencies": {
+    "cao": "queria/cao@*",
+    "e_stat": "queria/e_stat@*"
+  },
   "fdl:id": "01a2b061-ac96-7505-8096-66f373d87d0e",
   "repository": "https://github.com/queria-io/deflator",
   "fdl:dbt": {

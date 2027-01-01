@@ -1,6 +1,5 @@
 {
   "version": 1,
   "git": true,
-  "https": [],
-  "upstreams": ["queria/cao", "queria/e_stat"]
+  "https": []
 }
